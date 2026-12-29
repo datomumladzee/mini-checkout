@@ -63,6 +63,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "OUT_OF_STOCK"
   | "IDEMPOTENCY_KEY_REUSED"
+  | "INVALID_ORDER_STATUS"
   | "INTERNAL_ERROR";
 
 /** The body of every failed API response. */

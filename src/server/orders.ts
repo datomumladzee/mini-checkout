@@ -167,6 +167,45 @@ async function placeOrder(
   return toOrderDetails(order);
 }
 
+/** Cancels a confirmed order and gives its stock back. */
+export async function cancelOrder(id: string): Promise<OrderDetails> {
+  const existing = await getOrder(id);
+  if (!existing) throw new AppError("NOT_FOUND", "This order does not exist.");
+
+  const order = await prisma.$transaction(async (tx) => {
+    // The status is part of the WHERE condition. If two requests cancel at the
+    // same moment, the second one waits here, then finds no CONFIRMED order,
+    // and never gets to the stock below. Checking `existing` is not enough.
+    const { count } = await tx.order.updateMany({
+      where: { id, status: "CONFIRMED" },
+      data: { status: "CANCELLED" },
+    });
+    if (count === 0) {
+      throw new AppError(
+        "INVALID_ORDER_STATUS",
+        "This order is already cancelled.",
+      );
+    }
+
+    const cancelled = await tx.order.findUniqueOrThrow({
+      where: { id },
+      include: { items: { orderBy: { productId: "asc" } } },
+    });
+    // Same lock order as in placeOrder, so that cancelling and ordering cannot
+    // block each other in a circle.
+    for (const { productId, quantity } of cancelled.items) {
+      await tx.product.update({
+        where: { id: productId },
+        data: { stock: { increment: quantity } },
+      });
+    }
+    return cancelled;
+  });
+
+  logger.info({ orderId: id }, "Order cancelled");
+  return toOrderDetails(order);
+}
+
 /**
  * Checks and reduces the stock in one SQL statement. PostgreSQL locks the row,
  * so two buyers cannot both take the last item. The second one waits, and then
