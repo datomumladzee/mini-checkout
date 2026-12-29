@@ -1,0 +1,32 @@
+name: mini-checkout
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      # Local-only credentials. The port below is not reachable from outside
+      # this machine.
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+      POSTGRES_DB: checkout
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # PostgreSQL 18 images keep data in /var/lib/postgresql/<major>/docker,
+      # so the volume goes on the parent folder, not on .../data as before.
+      - db-data:/var/lib/postgresql
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # During first start a temporary server listens on the Unix socket only.
+      # Checking over TCP avoids reporting "healthy" before setup is finished.
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
