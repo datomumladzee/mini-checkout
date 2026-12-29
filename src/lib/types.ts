@@ -34,7 +34,32 @@ export type CartQuote = {
   canCheckout: boolean;
 };
 
-export type ErrorCode = "INVALID_INPUT" | "NOT_FOUND" | "INTERNAL_ERROR";
+export type OrderDetails = {
+  id: string;
+  status: "CONFIRMED" | "CANCELLED";
+  customerName: string;
+  customerEmail: string;
+  items: {
+    productId: number;
+    productName: string;
+    unitPriceCents: number;
+    quantity: number;
+    lineTotalCents: number;
+  }[];
+  totals: Totals;
+  /** ISO 8601, in UTC. */
+  createdAt: string;
+};
+
+/** The details of an OUT_OF_STOCK error. */
+export type OutOfStockDetails = {
+  productId: number;
+  productName: string;
+  available: number;
+};
+
+export type ErrorCode =
+  "INVALID_INPUT" | "NOT_FOUND" | "OUT_OF_STOCK" | "INTERNAL_ERROR";
 
 /** The body of every failed API response. */
 export type ApiErrorBody = {

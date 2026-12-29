@@ -18,3 +18,20 @@ export const cartLinesSchema = z
   .max(MAX_CART_LINES);
 
 export const quoteRequestSchema = z.object({ items: cartLinesSchema });
+
+export const orderRequestSchema = z.object({
+  customerName: z
+    .string()
+    .trim()
+    .min(1, "Please enter your name.")
+    .max(100, "Please use at most 100 characters.")
+    // PostgreSQL cannot store a null character, and no name needs a control
+    // character.
+    .regex(/^\P{Cc}*$/u, "Please use only normal characters."),
+  customerEmail: z
+    .email("Please enter a valid email address.")
+    .max(254, "This email address is too long."),
+  items: cartLinesSchema,
+});
+
+export type OrderRequest = z.infer<typeof orderRequestSchema>;

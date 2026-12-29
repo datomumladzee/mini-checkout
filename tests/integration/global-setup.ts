@@ -12,7 +12,7 @@ export default function setup() {
       `Refusing to run: "${databaseName}" does not look like a test database.`,
     );
   }
-  execSync("npx prisma migrate deploy", {
+  execSync("node_modules/.bin/prisma migrate deploy", {
     env: { ...process.env, DATABASE_URL: url },
     stdio: "pipe",
   });

@@ -6,6 +6,7 @@ import { logger } from "@/server/logger";
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
   NOT_FOUND: 404,
+  OUT_OF_STOCK: 409,
   INTERNAL_ERROR: 500,
 };
 
