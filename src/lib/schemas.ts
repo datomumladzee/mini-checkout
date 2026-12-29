@@ -19,7 +19,7 @@ export const cartLinesSchema = z
 
 export const quoteRequestSchema = z.object({ items: cartLinesSchema });
 
-export const orderRequestSchema = z.object({
+export const customerSchema = z.object({
   customerName: z
     .string()
     .trim()
@@ -31,6 +31,9 @@ export const orderRequestSchema = z.object({
   customerEmail: z
     .email("Please enter a valid email address.")
     .max(254, "This email address is too long."),
+});
+
+export const orderRequestSchema = customerSchema.extend({
   items: cartLinesSchema,
 });
 

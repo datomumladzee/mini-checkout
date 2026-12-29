@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { Prisma, type Order, type OrderItem } from "@/generated/prisma/client";
 import type { CartLine, OrderRequest } from "@/lib/schemas";
-import type { OrderDetails, OutOfStockDetails } from "@/lib/types";
+import type {
+  KeyReusedDetails,
+  OrderDetails,
+  OutOfStockDetails,
+} from "@/lib/types";
 import { mergeLines } from "@/server/cart";
 import { prisma } from "@/server/db";
 import { AppError } from "@/server/errors";
@@ -106,7 +110,7 @@ async function findRepeatedOrder(
     throw new AppError(
       "IDEMPOTENCY_KEY_REUSED",
       "This checkout was already used for an order with different details.",
-      { orderId: order.id },
+      { orderId: order.id } satisfies KeyReusedDetails,
     );
   }
   return toOrderDetails(order);

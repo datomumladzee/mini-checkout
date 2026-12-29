@@ -58,6 +58,9 @@ export type OutOfStockDetails = {
   available: number;
 };
 
+/** The details of an IDEMPOTENCY_KEY_REUSED error. */
+export type KeyReusedDetails = { orderId: string };
+
 export type ErrorCode =
   | "INVALID_INPUT"
   | "NOT_FOUND"
