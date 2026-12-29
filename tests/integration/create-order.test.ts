@@ -13,8 +13,8 @@ import {
 
 beforeEach(resetDatabase);
 
-const order = (...items: CartLine[]) =>
-  createOrder(orderRequest(items), randomUUID());
+const order = async (...items: CartLine[]) =>
+  (await createOrder(orderRequest(items), randomUUID())).order;
 
 describe("saving an order", () => {
   test("saves the items and totals, and reduces the stock", async () => {

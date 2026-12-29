@@ -1,4 +1,4 @@
-import type { Order, OrderItem, Prisma } from "@/generated/prisma/client";
+import { Prisma, type Order, type OrderItem } from "@/generated/prisma/client";
 import type { CartLine, OrderRequest } from "@/lib/schemas";
 import type { OrderDetails, OutOfStockDetails } from "@/lib/types";
 import { mergeLines } from "@/server/cart";
@@ -9,10 +9,85 @@ import { calculateLineTotal, calculateTotals } from "@/server/pricing";
 type OrderWithItems = Order & { items: OrderItem[] };
 
 /**
+ * Creates an order at most once per idempotency key. A repeated request returns
+ * the order that was already saved, and takes no stock again.
+ */
+export async function createOrder(
+  request: OrderRequest,
+  idempotencyKey: string,
+): Promise<{ order: OrderDetails; isNew: boolean }> {
+  const earlier = await findRepeatedOrder(request, idempotencyKey);
+  if (earlier) return { order: earlier, isNew: false };
+
+  try {
+    return { order: await placeOrder(request, idempotencyKey), isNew: true };
+  } catch (error) {
+    // The transaction is rolled back at this point. Maybe it failed only
+    // because the same request arrived twice at the same moment, and the other
+    // one was faster. There are two ways to lose that race:
+    // - the other one saved the key first, so our INSERT was rejected
+    // - the other one took the last item, so we got OUT_OF_STOCK
+    // In both cases the other one is committed, so its order can be found now.
+    if (isDuplicateKey(error) || isOutOfStock(error)) {
+      const winner = await findRepeatedOrder(request, idempotencyKey);
+      if (winner) return { order: winner, isNew: false };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Finds the order that was saved with this key. The key promises "this is the
+ * same request", so a different cart or customer is an error. Returning the old
+ * order would hide that the new one was never placed.
+ */
+async function findRepeatedOrder(
+  request: OrderRequest,
+  idempotencyKey: string,
+): Promise<OrderDetails | null> {
+  const order = await prisma.order.findUnique({
+    where: { idempotencyKey },
+    include: { items: true },
+  });
+  if (!order) return null;
+
+  const lines = mergeLines(request.items);
+  const isSameRequest =
+    order.customerName === request.customerName &&
+    order.customerEmail === request.customerEmail &&
+    order.items.length === lines.length &&
+    order.items.every((item) =>
+      lines.some(
+        (line) =>
+          line.productId === item.productId && line.quantity === item.quantity,
+      ),
+    );
+  if (!isSameRequest) {
+    throw new AppError(
+      "IDEMPOTENCY_KEY_REUSED",
+      "This checkout was already used for an order with different details.",
+      { orderId: order.id },
+    );
+  }
+  return toOrderDetails(order);
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
+
+function isOutOfStock(error: unknown): boolean {
+  return error instanceof AppError && error.code === "OUT_OF_STOCK";
+}
+
+/**
  * Takes the stock and saves the order in one transaction: either everything is
  * saved or nothing is.
  */
-export async function createOrder(
+async function placeOrder(
   request: OrderRequest,
   idempotencyKey: string,
 ): Promise<OrderDetails> {

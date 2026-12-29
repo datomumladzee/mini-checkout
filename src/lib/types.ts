@@ -59,7 +59,11 @@ export type OutOfStockDetails = {
 };
 
 export type ErrorCode =
-  "INVALID_INPUT" | "NOT_FOUND" | "OUT_OF_STOCK" | "INTERNAL_ERROR";
+  | "INVALID_INPUT"
+  | "NOT_FOUND"
+  | "OUT_OF_STOCK"
+  | "IDEMPOTENCY_KEY_REUSED"
+  | "INTERNAL_ERROR";
 
 /** The body of every failed API response. */
 export type ApiErrorBody = {

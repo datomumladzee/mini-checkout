@@ -7,6 +7,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
   NOT_FOUND: 404,
   OUT_OF_STOCK: 409,
+  IDEMPOTENCY_KEY_REUSED: 409,
   INTERNAL_ERROR: 500,
 };
 
