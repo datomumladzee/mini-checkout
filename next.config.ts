@@ -4,8 +4,10 @@ const nextConfig: NextConfig = {
   // The Docker image needs a small server that runs without node_modules.
   // Locally, `next start` needs the normal output instead.
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
-  // Stops `next dev` from writing an AGENTS.md file into the repository.
+  // Both options stop `next dev` from writing an AGENTS.md file into the
+  // repository.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   poweredByHeader: false,
   turbopack: {
     rules: {

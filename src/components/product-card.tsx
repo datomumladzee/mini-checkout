@@ -28,6 +28,8 @@ export function ProductCard({ product }: { product: Product }) {
         alt=""
         width={400}
         height={300}
+        // The pictures are about 1 KB each, so waiting for scroll saves nothing.
+        loading="eager"
         className={`w-full ${soldOut ? "opacity-50 grayscale" : ""}`}
       />
       <div className="flex flex-1 flex-col gap-1 p-4">
