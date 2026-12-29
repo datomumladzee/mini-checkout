@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </main>
-        <footer className="border-t border-stone-200 py-6 text-center text-sm text-stone-600">
+        <footer className="border-t border-stone-200 px-4 py-6 text-center text-sm text-stone-600">
           A demo shop. No real payments, no real deliveries.
         </footer>
       </body>

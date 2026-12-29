@@ -4,8 +4,13 @@ import Link from "next/link";
 import { CartLines } from "@/components/cart-lines";
 import { CartQuoteLoader } from "@/components/cart-quote-loader";
 import { TotalsList } from "@/components/totals-list";
+import { formatCents } from "@/lib/money";
 
-export function CartView() {
+export function CartView({
+  freeShippingFromCents,
+}: {
+  freeShippingFromCents: number;
+}) {
   return (
     <CartQuoteLoader>
       {({ lines, quote, isUpdating }) => (
@@ -29,6 +34,17 @@ export function CartView() {
               {/* Faded while new totals are on the way. */}
               <div className={isUpdating ? "opacity-50" : ""}>
                 <TotalsList totals={quote.totals} />
+                {quote.totals.shippingCents > 0 && (
+                  <p className="mt-4 rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+                    Add{" "}
+                    <strong>
+                      {formatCents(
+                        freeShippingFromCents - quote.totals.subtotalCents,
+                      )}
+                    </strong>{" "}
+                    more for free shipping.
+                  </p>
+                )}
               </div>
               <div className="mt-5">
                 {quote.canCheckout ? (

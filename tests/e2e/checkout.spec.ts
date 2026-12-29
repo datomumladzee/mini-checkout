@@ -5,15 +5,21 @@ test("a customer finds a product, changes the quantity and orders it", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add to cart: Desk Lamp" }).click();
+  await expect(page.getByText("✓ Added")).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Desk Lamp added. 1 in cart." }),
+  ).toBeAttached();
   await page.getByRole("link", { name: "Cart 1 items" }).click();
 
   const summary = page.getByRole("region", { name: "Order summary" });
   await expect(summary).toContainText("Total$55.00");
+  await expect(summary).toContainText("Add $50.00 more for free shipping.");
 
   await page
     .getByRole("button", { name: "Increase quantity of Desk Lamp" })
     .click();
   await expect(summary).toContainText("ShippingFree");
+  await expect(summary).not.toContainText("more for free shipping");
   await expect(summary).toContainText("Total$100.00");
 
   // The cart is saved in the browser, so a reload must not lose it.

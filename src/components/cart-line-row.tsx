@@ -8,7 +8,7 @@ import { formatCents } from "@/lib/money";
 import type { QuoteLine } from "@/lib/types";
 
 const REMOVE_BUTTON =
-  "min-h-11 px-1 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900";
+  "min-h-11 text-sm font-medium text-stone-600 underline underline-offset-2 hover:text-stone-900";
 
 export function MissingProductRow({ productId }: { productId: number }) {
   return (

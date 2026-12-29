@@ -20,6 +20,16 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  /* For users who asked their system for less motion: no animations at all. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 }
 
 @layer components {

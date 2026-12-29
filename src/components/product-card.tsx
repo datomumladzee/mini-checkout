@@ -1,17 +1,31 @@
 import Image from "next/image";
 import { AddToCartButton } from "@/components/add-to-cart-button";
+import { BlockedIcon, WarningIcon } from "@/components/icons";
 import { formatCents } from "@/lib/money";
 import type { Product } from "@/lib/types";
 
 const LOW_STOCK_LIMIT = 5;
 
+// Placed on the picture, where it is seen first. The icon and the text say the
+// same as the color, for people who cannot tell the colors apart.
+const BADGE =
+  "absolute top-3 left-3 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold";
+
 function StockLabel({ stock }: { stock: number }) {
   if (stock === 0) {
-    return <p className="text-sm font-medium text-red-700">Out of stock</p>;
+    return (
+      <p className={`${BADGE} border-red-300 bg-red-50 text-red-800`}>
+        <BlockedIcon />
+        Out of stock
+      </p>
+    );
   }
   if (stock <= LOW_STOCK_LIMIT) {
     return (
-      <p className="text-sm font-medium text-amber-800">Only {stock} left</p>
+      <p className={`${BADGE} border-amber-300 bg-amber-50 text-amber-900`}>
+        <WarningIcon />
+        Only {stock} left
+      </p>
     );
   }
   return <p className="text-sm text-stone-600">In stock</p>;
@@ -21,7 +35,7 @@ export function ProductCard({ product }: { product: Product }) {
   const soldOut = product.stock === 0;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-stone-200 bg-white">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-xl border border-stone-200 bg-white transition-shadow hover:border-stone-300 hover:shadow-md">
       <Image
         src={product.imageUrl}
         // The product name follows right below, so the picture is decoration.
