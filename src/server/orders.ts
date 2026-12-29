@@ -1,21 +1,61 @@
+import { z } from "zod";
 import { Prisma, type Order, type OrderItem } from "@/generated/prisma/client";
 import type { CartLine, OrderRequest } from "@/lib/schemas";
 import type { OrderDetails, OutOfStockDetails } from "@/lib/types";
 import { mergeLines } from "@/server/cart";
 import { prisma } from "@/server/db";
 import { AppError } from "@/server/errors";
+import { logger } from "@/server/logger";
 import { calculateLineTotal, calculateTotals } from "@/server/pricing";
 
 type OrderWithItems = Order & { items: OrderItem[] };
+type CreateOrderResult = { order: OrderDetails; isNew: boolean };
+
+const withItems = {
+  items: { orderBy: { id: "asc" } },
+} satisfies Prisma.OrderInclude;
+
+/** Returns null when there is no such order. */
+export async function getOrder(id: string): Promise<OrderDetails | null> {
+  // PostgreSQL throws on text that is not a UUID. For the user that is simply
+  // an order that does not exist.
+  if (!z.uuid().safeParse(id).success) return null;
+
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: withItems,
+  });
+  return order && toOrderDetails(order);
+}
+
+export async function createOrder(
+  request: OrderRequest,
+  idempotencyKey: string,
+): Promise<CreateOrderResult> {
+  try {
+    const result = await createOrderOnce(request, idempotencyKey);
+    if (result.isNew) {
+      const { id, totals } = result.order;
+      logger.info({ orderId: id, ...totals }, "Order created");
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof AppError) {
+      const { code, details } = error;
+      logger.info({ code, details }, "Order rejected");
+    }
+    throw error;
+  }
+}
 
 /**
  * Creates an order at most once per idempotency key. A repeated request returns
  * the order that was already saved, and takes no stock again.
  */
-export async function createOrder(
+async function createOrderOnce(
   request: OrderRequest,
   idempotencyKey: string,
-): Promise<{ order: OrderDetails; isNew: boolean }> {
+): Promise<CreateOrderResult> {
   const earlier = await findRepeatedOrder(request, idempotencyKey);
   if (earlier) return { order: earlier, isNew: false };
 
@@ -47,7 +87,7 @@ async function findRepeatedOrder(
 ): Promise<OrderDetails | null> {
   const order = await prisma.order.findUnique({
     where: { idempotencyKey },
-    include: { items: true },
+    include: withItems,
   });
   if (!order) return null;
 
@@ -120,7 +160,7 @@ async function placeOrder(
           })),
         },
       },
-      include: { items: true },
+      include: withItems,
     });
   });
 
