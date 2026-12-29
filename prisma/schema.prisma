@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// CHECK constraints (stock, price, quantity) live in the migration SQL because
+// the Prisma schema language cannot express them.
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  name        String
+  description String
+  imageUrl    String
+  priceCents  Int
+  stock       Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  orderItems OrderItem[]
+}
+
+enum OrderStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Order {
+  // A random UUID, because there is no login: the link is the only thing that
+  // protects an order, so it must not be guessable.
+  id             String      @id @default(uuid()) @db.Uuid
+  idempotencyKey String      @unique @db.Uuid
+  customerName   String
+  customerEmail  String
+  status         OrderStatus @default(CONFIRMED)
+  subtotalCents  Int
+  shippingCents  Int
+  totalCents     Int
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+
+  items OrderItem[]
+}
+
+// productName and unitPriceCents are copies from the time of purchase. A later
+// change to the product must not change an old order.
+model OrderItem {
+  id             Int    @id @default(autoincrement())
+  orderId        String @db.Uuid
+  productId      Int
+  productName    String
+  unitPriceCents Int
+  quantity       Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
