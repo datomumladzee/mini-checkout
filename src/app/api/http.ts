@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { ApiErrorBody, ErrorCode } from "@/lib/types";
 import { AppError } from "@/server/errors";
 import { logger } from "@/server/logger";
@@ -31,4 +32,30 @@ export function errorResponse(error: unknown): Response {
     } satisfies ApiErrorBody,
     { status: STATUS_BY_CODE.INTERNAL_ERROR },
   );
+}
+
+/** Reads a JSON body and checks it, or throws INVALID_INPUT with the reasons. */
+export async function parseBody<T>(
+  request: Request,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    throw new AppError("INVALID_INPUT", "The request body is not valid JSON.");
+  }
+
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new AppError(
+      "INVALID_INPUT",
+      "Some of the data is not valid.",
+      result.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    );
+  }
+  return result.data;
 }
