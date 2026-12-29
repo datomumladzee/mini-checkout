@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartLink } from "@/components/cart-link";
 
 export function SiteHeader() {
   return (
@@ -7,6 +8,9 @@ export function SiteHeader() {
         <Link href="/" className="text-brand text-lg font-bold tracking-tight">
           Mini Checkout
         </Link>
+        <nav aria-label="Main">
+          <CartLink />
+        </nav>
       </div>
     </header>
   );

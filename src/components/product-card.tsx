@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AddToCartButton } from "@/components/add-to-cart-button";
 import { formatCents } from "@/lib/money";
 import type { Product } from "@/lib/types";
 
@@ -37,8 +38,13 @@ export function ProductCard({ product }: { product: Product }) {
           </p>
         </div>
         <p className="mb-3 text-sm text-stone-600">{product.description}</p>
-        <div className="mt-auto">
+        <div className="mt-auto flex flex-col gap-3">
           <StockLabel stock={product.stock} />
+          <AddToCartButton
+            productId={product.id}
+            productName={product.name}
+            stock={product.stock}
+          />
         </div>
       </div>
     </article>
