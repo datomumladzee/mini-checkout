@@ -1,0 +1,12 @@
+# Only what the image build needs. Everything else would slow it down, or end
+# up in an image by accident.
+.git
+.github
+.next
+.env*
+node_modules
+src/generated
+tests
+test-results
+playwright-report
+*.md

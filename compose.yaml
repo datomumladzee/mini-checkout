@@ -1,6 +1,39 @@
 name: mini-checkout
 
+# Everything:         docker compose up --build
+# Only the database:  docker compose up -d --wait db
+
 services:
+  app:
+    build:
+      context: .
+      target: app
+    init: true
+    environment:
+      DATABASE_URL: postgresql://checkout:checkout@db:5432/checkout
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+  # Runs once and exits: migrations first, then the products.
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://checkout:checkout@db:5432/checkout
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:18-alpine
     environment:
