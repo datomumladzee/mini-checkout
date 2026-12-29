@@ -224,4 +224,25 @@ the JSON logs go to CloudWatch.
 
 ## Use of AI tools
 
-TODO
+I used AI tools throughout this project:
+
+- **Claude (chat):** planning, comparing stack options, writing prompts and
+  reviewing the agent's plan and final report.
+- **Claude Code (in VS Code):** wrote most of the code, tests and docs, and made
+  most of the commits locally from an agreed plan.
+
+How I worked:
+
+1. I gave the agent detailed requirements and asked for a plan before any code.
+2. I reviewed and approved the plan. It covered the scope, database schema,
+   stock handling and commit structure.
+3. The agent built the project in phases and ran lint, type checks and tests
+   along the way.
+4. Before submitting, I ran the app with Docker, tested the full order flow in
+   the browser and read through the main parts of the code.
+
+One example: the first plan relied only on a unique key to stop duplicate
+orders. The plan review found a problem. If the same request arrived twice for
+the last item, the second one could get "out of stock" even though the order
+existed. The final version looks up the key again after the failed transaction
+rolls back, and a test covers this case.
